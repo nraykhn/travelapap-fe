@@ -26,11 +26,11 @@ onMounted(async () => {
 })
 
 const goToCreate = () => {
-  router.push('/packages/create')
+  router.push('/package/create')
 }
 
 const goToDetail = (id: string) => {
-  router.push(`/packages/${id}`)
+  router.push(`/package/${id}`)
 }
 
 const formatDate = (dateStr: string) => {

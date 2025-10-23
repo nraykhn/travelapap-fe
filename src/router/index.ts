@@ -9,6 +9,8 @@ const router = createRouter({
     // rute kosong untuk nanti:
     // { path: '/activities', name: 'activities', component: () => import('@/views/activities/ActivitiesView.vue') },
     { path: '/package', name: 'packages', component: PackagesView },
+    { path: '/package/:id', name: 'PackageDetail', component: () => import('@/views/packages/PackageDetailView.vue')}
+
     // { path: '/reports', name: 'reports', component: () => import('@/views/reports/ReportsView.vue') },
   ],
 })
