@@ -4,12 +4,10 @@
     <div v-else-if="packageStore.error" class="text-red-500 text-center mt-10">❌ {{ packageStore.error }}</div>
 
     <div v-else-if="selectedPackage" class="space-y-10">
-      <!-- ===== TITLE ===== -->
       <h1 class="text-3xl font-bold text-gray-800">
         {{ selectedPackage.packageName }}
       </h1>
 
-      <!-- ===== PACKAGE INFORMATION ===== -->
       <section class="bg-white rounded-2xl shadow-md overflow-hidden">
         <div class="bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-3">
           <h2 class="text-white font-semibold text-lg">Package Information</h2>
@@ -35,7 +33,6 @@
           </p>
         </div>
 
-        <!-- Buttons pakai reusable component -->
         <div v-if="selectedPackage.status === 'Pending'" class="px-6 pb-6 flex justify-end gap-3">
           <VButton color="primary" @click="editPackage">Edit Package</VButton>
           <VButton color="danger" @click="deletePackage">Delete Package</VButton>
@@ -43,7 +40,6 @@
         </div>
       </section>
 
-      <!-- ===== PLANS TABLE ===== -->
       <section class="bg-white rounded-2xl shadow-md overflow-hidden">
         <div class="bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-3">
           <h2 class="text-white font-semibold text-lg">Plans for Package</h2>
@@ -130,7 +126,6 @@ const formatDateTime = (date: string) => {
 }
 
 
-// 🔹 Actions
 const editPackage = () => alert('Edit Package clicked!')
 const deletePackage = () => alert('Delete Package clicked!')
 const processPackage = () => alert('Process Package clicked!')

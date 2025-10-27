@@ -19,7 +19,7 @@ export const usePackageStore = defineStore('package', {
       this.loading = true
       try {
         const response = await axios.get<CommonResponseInterface<Package[]>>(baseUrl)
-        this.packages = response.data.data // ✅
+        this.packages = response.data.data
       } catch (error) {
         this.error = error instanceof Error ? error.message : 'Unknown error'
         toast.error(`Gagal memuat packages: ${this.error}`)
@@ -32,13 +32,31 @@ export const usePackageStore = defineStore('package', {
       this.loading = true
       try {
         const response = await axios.get<Package>(`${baseUrl}/${id}`)
-        this.selectedPackage = response.data // ✅ perbaikan di sini
+        this.selectedPackage = response.data
       } catch (error) {
         this.error = error instanceof Error ? error.message : 'Unknown error'
       } finally {
         this.loading = false
       }
     },
+
+    async createPackage(payload: any) {
+      this.loading = true
+      try {
+        const response = await axios.post(`${baseUrl}/create`, payload)
+        // const newPackage = response.data.data
+        // this.packages.push(newPackage)
+        toast.success('Package berhasil dibuat!')
+        return response.data
+      } catch (error) {
+        this.error = error instanceof Error ? error.message : 'Unknown error'
+        toast.error(`Gagal membuat package: ${this.error}`)
+        throw error;
+      } finally {
+        this.loading = false
+      }
+    },
+
 
     clearSelectedPackage() {
       this.selectedPackage = null
