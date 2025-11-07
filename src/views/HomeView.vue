@@ -12,7 +12,7 @@ onMounted(() => {
 const getDescription = (menu: string): string =>
   ({
     Activities: 'Kelola aktivitas perjalanan Anda',
-    Packages: 'Buat paket tur sesuai kebutuhan',
+    Package: 'Buat paket tur sesuai kebutuhan',
     Reports: 'Pantau statistik perjalanan Anda',
   }[menu] || '')
 </script>

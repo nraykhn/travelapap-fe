@@ -20,15 +20,15 @@
       </RouterLink>
 
       <RouterLink
-        to="/packages"
+        to="/package"
         class="text-gray-600 hover:text-blue-700 font-medium transition-colors"
-        :class="{ 'text-blue-700 border-b-2 border-blue-700 pb-1': $route.path === '/packages' }"
+        :class="{ 'text-blue-700 border-b-2 border-blue-700 pb-1': $route.path === '/package' }"
       >
         Packages
       </RouterLink>
 
       <RouterLink
-        to="/reports"
+        to="/statistics"
         class="text-gray-600 hover:text-blue-700 font-medium transition-colors"
         :class="{ 'text-blue-700 border-b-2 border-blue-700 pb-1': $route.path === '/reports' }"
       >
