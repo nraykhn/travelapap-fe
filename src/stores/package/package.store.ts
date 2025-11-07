@@ -31,8 +31,8 @@ export const usePackageStore = defineStore('package', {
     async fetchPackageById(id: string) {
       this.loading = true
       try {
-        const response = await axios.get<Package>(`${baseUrl}/${id}`)
-        this.selectedPackage = response.data
+        const response = await axios.get<CommonResponseInterface<Package>>(`${baseUrl}/${id}`)
+        this.selectedPackage = response.data.data
       } catch (error) {
         this.error = error instanceof Error ? error.message : 'Unknown error'
       } finally {
@@ -44,8 +44,6 @@ export const usePackageStore = defineStore('package', {
       this.loading = true
       try {
         const response = await axios.post(`${baseUrl}/create`, payload)
-        // const newPackage = response.data.data
-        // this.packages.push(newPackage)
         toast.success('Package berhasil dibuat!')
         return response.data
       } catch (error) {
@@ -57,6 +55,85 @@ export const usePackageStore = defineStore('package', {
       }
     },
 
+    async deletePackage(id: string) {
+      this.loading = true
+      this.error = null
+      try {
+        await axios.delete(`${baseUrl}/${id}/delete`)
+        
+        toast.success('Package berhasil dihapus!')
+        
+        this.packages = this.packages.filter(pkg => pkg.id !== id)
+
+      } catch (error: any) {
+        const errorMessage = error.response?.data?.message || error.message || 'Unknown error'
+        this.error = `Gagal menghapus package: ${errorMessage}`
+        toast.error(this.error)
+        throw new Error(errorMessage)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async updatePackage(id: string, payload: any) {
+      this.loading = true
+      this.error = null
+      try {
+        const response = await axios.put(`${baseUrl}/${id}/edit`, payload)
+        const updatedPackage = response.data.data
+        
+        if (this.selectedPackage && this.selectedPackage.id === id) {
+          this.selectedPackage = { ...this.selectedPackage, ...updatedPackage }
+        }
+
+        const index = this.packages.findIndex(pkg => pkg.id === id)
+        if (index !== -1) {
+          this.packages[index] = { ...this.packages[index], ...updatedPackage }
+        }
+
+        toast.success('Package berhasil diupdate!')
+        return updatedPackage
+      } catch (error: any) {
+        const errorMessage = error.response?.data?.message || error.message || 'Unknown error'
+        this.error = `Gagal mengupdate package: ${errorMessage}`
+        toast.error(this.error)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async processPackage(id: string) {
+      this.loading = true
+      this.error = null
+      try {
+        const response = await axios.put(`${baseUrl}/${id}/process`)
+        const processedPackage = response.data.data 
+
+        if (this.selectedPackage && this.selectedPackage.id === id) {
+          this.selectedPackage.status = processedPackage.status
+          this.selectedPackage.price = processedPackage.price 
+        }
+        
+        const index = this.packages.findIndex((pkg) => pkg.id === id)
+        if (index !== -1) {
+          const pkgToUpdate = this.packages[index];
+          if (pkgToUpdate) {
+            pkgToUpdate.status = processedPackage.status;
+            pkgToUpdate.price = processedPackage.price;
+          }
+        }
+
+        toast.success('Package berhasil diproses!')
+        return processedPackage
+      } catch (error: any) {
+        const errorMessage = error.response?.data?.message || error.message || 'Unknown error'
+        this.error = `Gagal memproses package: ${errorMessage}`
+        toast.error(this.error)
+        throw new Error(errorMessage)
+      } finally {
+        this.loading = false
+      }
+    },
 
     clearSelectedPackage() {
       this.selectedPackage = null

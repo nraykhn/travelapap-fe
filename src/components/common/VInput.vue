@@ -3,7 +3,6 @@
     <label v-if="label" class="block font-medium mb-1 text-gray-700">
       {{ label }}
     </label>
-
     <component
       :is="isTextarea ? 'textarea' : 'input'"
       :value="modelValue"
@@ -14,9 +13,12 @@
       :max="max"
       :step="step"
       :placeholder="placeholder"
-      class="w-full border rounded-lg p-2 text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+      :readonly="readonly"
+      :class="[
+        'w-full border rounded-lg p-2 text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none',
+        readonly ? 'bg-gray-100 cursor-not-allowed' : ''
+      ]"
     />
-
     <p v-if="error" class="text-red-600 text-sm mt-1">{{ error }}</p>
   </div>
 </template>
@@ -28,34 +30,43 @@ const props = defineProps({
   placeholder: String,
   type: {
     type: String,
-    default: 'text',
+    default: 'text'
   },
   isTextarea: {
     type: Boolean,
-    default: false,
+    default: false
   },
   rows: {
     type: Number,
-    default: 3,
+    default: 3
   },
-  min: Number,
-  max: Number,
+  min: [String, Number],
+  max: [String, Number],
   step: Number,
   error: String,
+  readonly: {
+    type: Boolean,
+    default: false
+  },
+  disabled: {
+    type: Boolean,
+    default: false
+  }
 })
 
 const emit = defineEmits(['update:modelValue'])
 
 const handleInput = (event: Event) => {
+  if (props.readonly || props.disabled) {
+    return
+  }
+
   const target = event.target as HTMLInputElement | HTMLTextAreaElement
   let value: string | number = target.value
-  
-  // Convert to number if type is number
+
   if (props.type === 'number' && value !== '') {
     value = Number(value)
   }
-  
-  console.log('VInput emit:', value)
   emit('update:modelValue', value)
 }
 </script>

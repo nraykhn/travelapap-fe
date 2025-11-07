@@ -39,15 +39,6 @@
           :min="1" 
         />
 
-        <!-- Debug info - hapus setelah selesai testing -->
-        <div class="text-xs text-gray-500 p-2 bg-gray-100 rounded">
-          <p>Package Name: {{ form.packageName }}</p>
-          <p>User ID: {{ form.userId }}</p>
-          <p>Start Date: {{ form.startDate }}</p>
-          <p>End Date: {{ form.endDate }}</p>
-          <p>Quota: {{ form.quota }}</p>
-        </div>
-
         <div class="flex justify-end gap-3 pt-6">
           <VButton color="primary" @click="handleSubmit">Create Package</VButton>
           <VButton color="danger" @click="cancel">Cancel</VButton>
@@ -63,6 +54,7 @@ import { useRouter } from 'vue-router'
 import { usePackageStore } from '@/stores/package/package.store'
 import VButton from '@/components/common/VButton.vue'
 import VInput from '@/components/common/VInput.vue'
+import { toast } from 'vue-sonner'
 
 const router = useRouter()
 const packageStore = usePackageStore()
@@ -79,52 +71,55 @@ const handleSubmit = async () => {
   if (packageStore.loading) return
   console.log('Form values:', JSON.stringify(form, null, 2))
   
-  // Validasi form
-  if (!form.packageName || form.packageName.trim() === '') { // [cite: 453]
-    alert('Package name wajib diisi!')
+  if (!form.packageName || form.packageName.trim() === '') { 
+    toast.error('Package name wajib diisi!')
     return
   }
-  if (!form.userId || form.userId.trim() === '') { // [cite: 457]
-    alert('User ID wajib diisi!')
+  if (!form.userId || form.userId.trim() === '') {
+    toast.error('User ID wajib diisi!')
     return
   }
   
-  if (!form.startDate || form.startDate.trim() === '') { // [cite: 461]
-    alert('Start date wajib diisi!')
+  if (!form.startDate || form.startDate.trim() === '') { 
+    toast.error('Start date wajib diisi!')
     return
   }
-  if (!form.endDate || form.endDate.trim() === '') { // [cite: 465]
-    alert('End date wajib diisi!')
+  if (!form.endDate || form.endDate.trim() === '') { 
+    toast.error('End date wajib diisi!')
     return
   }
   
   if (!form.quota || form.quota < 1) {
-    alert('Quota minimal 1!')
+    toast.error('Quota minimal 1!')
     return
   }
 
-  // Format datetime ke ISO string yang benar
-  // const formatDateTime = (dateStr: string) => {
-  //   if (!dateStr) return ''
-  //   return dateStr.length === 16 ? `${dateStr}:00` : dateStr
-  // }
+  const startDate = new Date(form.startDate)
+  const endDate = new Date(form.endDate)
+
+  if (endDate < startDate) {
+    toast.error('End date tidak boleh lebih awal dari start date!')
+    return
+  }
 
   const payload = {
     packageName: form.packageName.trim(),
     userId: form.userId.trim(),
     quota: Number(form.quota),
     startDate: form.startDate,
-    endDate: form.endDate
+    endDate: form.endDate,
   }
 
   console.log('Payload yang dikirim:', JSON.stringify(payload, null, 2))
   
   try {
     await packageStore.createPackage(payload)
+    toast.success('Package berhasil dibuat!')
     await packageStore.fetchPackages()
     router.push('/package')
   } catch (error) {
     console.error('Error creating package:', error)
+    toast.error('Gagal membuat package. Silakan coba lagi.')
   }
 }
 
