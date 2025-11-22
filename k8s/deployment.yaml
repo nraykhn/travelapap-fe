@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tourpackage-fe-2306275701
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tourpackage-fe-2306275701
+  template:
+    metadata:
+      labels:
+        app: tourpackage-fe-2306275701
+    spec:
+      containers:
+        - name: tourpackage-frontend
+          image: nraykhn/tourpackage-2306275701-fe:REPLACE_ME_TAG
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
