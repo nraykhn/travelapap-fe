@@ -29,10 +29,39 @@ export const useStatisticsStore = defineStore('statistics', {
       this.loading = true
       this.error = null
       
+      // try {
+      //   const response = await axios.get<CommonResponseInterface<StatisticsResponseDTO[]>>(baseUrl, {
+      //     params: params 
+      //   })
+
+      //   if (response.data && response.data.data) {
+      //     this.statisticsData = response.data.data
+      //     if (this.statisticsData.length === 0) {
+      //       toast.info('No revenue data found for the selected period.')
+      //     }
+      //   } else {
+      //     this.statisticsData = []
+      //   }
+      // } catch (error: any) {
       try {
-        const response = await axios.get<CommonResponseInterface<StatisticsResponseDTO[]>>(baseUrl, {
-          params: params 
-        })
+        let url = `${baseUrl}/revenue`; // Default /api/statistics
+
+        // LOGIKA PEMILIHAN ENDPOINT
+        if (params?.year && params?.month) {
+            // Case: Year & Month -> Panggil endpoint Monthly Breakdown
+            url = `${baseUrl}/revenue/monthly/${params.year}/${params.month}`;
+        } 
+        else if (params?.year && !params?.month) {
+            // Case: Only Year -> Panggil endpoint Yearly Trend
+            url = `${baseUrl}/revenue/yearly/${params.year}`;
+        }
+        // Case: No Params -> Panggil default (All time breakdown)
+        
+        // Catatan: Karena endpoint baru path-based, kita tidak kirim 'params' object ke axios untuk case path variable
+        // Tapi untuk default (all time), kita pakai query param atau endpoint default.
+        
+        // Panggil Axios
+        const response = await axios.get<CommonResponseInterface<StatisticsResponseDTO[]>>(url);
 
         if (response.data && response.data.data) {
           this.statisticsData = response.data.data

@@ -9,6 +9,7 @@ export interface Activity {
   endDate: string; 
   startLocation: string;
   endLocation: string;
+  isDeleted: boolean;
 }
 
 export interface OrderedActivity {

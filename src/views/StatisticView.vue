@@ -26,28 +26,38 @@
           class="w-full sm:w-40"
         />
 
-        <VButton color="primary" @click="handleFilter" :disabled="isLoading">
-          {{ isLoading ? 'Loading...' : 'Filter Data' }}
-        </VButton>
-        <VButton color="secondary" @click="resetFilter" :disabled="isLoading">
-          Reset (All Time)
-        </VButton>
+        <div class="flex gap-2">
+          <VButton color="primary" @click="handleFilter" :disabled="isLoading">
+            {{ isLoading ? 'Loading...' : 'Filter Data' }}
+          </VButton>
+          <VButton color="secondary" @click="resetFilter" :disabled="isLoading">
+            Reset (All Time)
+          </VButton>
+        </div>
       </div>
     </section>
 
     <section class="bg-white rounded-2xl shadow-md overflow-hidden max-w-5xl mx-auto">
       <div class="p-6">
-        <div v-if="isLoading" class="text-center text-gray-500 py-20">
-          Loading chart data...
+        <div v-if="isLoading" class="text-center text-gray-500 py-20 flex flex-col items-center justify-center">
+          <svg class="animate-spin h-8 w-8 text-indigo-600 mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <p>Memuat data grafik...</p>
         </div>
-        <div v-else-if="error" class="text-center text-red-500 py-20">
-          Gagal memuat data: {{ error }}
+
+        <div v-else-if="error" class="text-center text-red-500 py-20 bg-red-50 rounded-lg">
+          <p class="font-semibold">Terjadi Kesalahan</p>
+          <p>{{ error }}</p>
         </div>
-        <div v-else-if="statisticsData.length === 0" class="text-center text-gray-500 py-20">
-          Tidak ada data revenue untuk periode yang dipilih.
+
+        <div v-else-if="statisticsData.length === 0" class="text-center text-gray-500 py-20 bg-gray-50 rounded-lg">
+          <p class="text-lg">Tidak ada data revenue.</p>
+          <p class="text-sm">Coba ubah filter periode waktu Anda.</p>
         </div>
         
-        <div v-else class="relative h-96">
+        <div v-else class="relative h-96 w-full">
           <BarChart 
             :title="chartTitle"
             :chart-raw-data="statisticsData"
@@ -62,11 +72,14 @@
 import { ref, onMounted, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStatisticsStore } from '@/stores/statistic.store'
-import VButton from '@/components/common/VButton.vue'
-import VSelect from '@/components/common/VSelect.vue'
-import BarChart from '@/components/charts/BarChart.vue' 
 import { toast } from 'vue-sonner'
 
+// Components
+import VButton from '@/components/common/VButton.vue'
+import VSelect from '@/components/common/VSelect.vue'
+import BarChart from '@/components/charts/BarChart.vue'
+
+// --- State & Store ---
 const statsStore = useStatisticsStore()
 const { loading: isLoading, error, statisticsData } = storeToRefs(statsStore)
 
@@ -80,15 +93,32 @@ interface FetchParams {
   year?: number
 }
 
+// --- Computed ---
+
+// Judul Chart Dinamis berdasarkan Filter
 const chartTitle = computed(() => {
+  // Case 1: Monthly Breakdown (Specific Month & Year)
   if (filter.value.month && filter.value.year) {
     const monthName = monthOptions.find(m => m.value === filter.value.month)?.text
-    return `Potensial Revenue - ${monthName} ${filter.value.year}`
+    return `Revenue Breakdown - ${monthName} ${filter.value.year}`
   }
+  // Case 2: Yearly Trend (Year Only)
   if (filter.value.year && !filter.value.month) {
-     return `Potensial Revenue - Tahun ${filter.value.year}`
+     return `Yearly Revenue Trend - Tahun ${filter.value.year}`
   }
-  return 'Potensial Revenue (All Time)'
+  // Case 3: All Time
+  return 'Total Revenue by Activity (All Time)'
+})
+
+const yearOptions = computed(() => {
+  const currentYear = new Date().getFullYear()
+  const years = []
+  // Generate 5 tahun terakhir + tahun ini
+  for (let i = 0; i < 5; i++) {
+    const year = currentYear - i
+    years.push({ value: year, text: year.toString() })
+  }
+  return years
 })
 
 const monthOptions = [
@@ -106,46 +136,35 @@ const monthOptions = [
   { value: 12, text: 'Desember' },
 ]
 
-const yearOptions = computed(() => {
-  const currentYear = new Date().getFullYear()
-  const years = []
-  for (let i = 0; i < 5; i++) {
-    const year = currentYear - i
-    years.push({ value: year, text: year.toString() })
-  }
-  for (const testYear of [2025, 2024, 2023, 2022]) {
-     if (!years.some(y => y.value === testYear)) {
-       years.push({ value: testYear, text: testYear.toString() });
-     }
-  }
-  years.sort((a, b) => b.value - a.value);
-  return years
-})
+// --- Actions ---
 
 const handleFilter = () => {
+  // Validasi: Tidak boleh pilih Bulan tanpa Tahun
   if (filter.value.month && !filter.value.year) {
-    toast.error("Silakan pilih tahun untuk memfilter berdasarkan bulan.");
-    return;
+    toast.error("Silakan pilih tahun untuk melihat data bulanan.")
+    return
   }
 
   const params: FetchParams = {}
 
   if (filter.value.year) {
-    params.year = filter.value.year
+    params.year = Number(filter.value.year)
   }
   if (filter.value.month) {
-    params.month = filter.value.month
+    params.month = Number(filter.value.month)
   }
 
+  // Jika params kosong, dia akan memanggil default (All Time)
   statsStore.fetchStatistics(Object.keys(params).length > 0 ? params : undefined)
 }
 
 const resetFilter = () => {
   filter.value.month = "" 
   filter.value.year = ""  
-  statsStore.fetchStatistics()
+  statsStore.fetchStatistics() // Fetch all time data
 }
 
+// Initial Fetch
 onMounted(() => {
   resetFilter()
 })
