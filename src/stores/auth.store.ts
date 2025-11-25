@@ -50,8 +50,6 @@ export const useAuthStore = defineStore('auth', {
       if (!this.token) return;
       
       try {
-        // Nembak endpoint punya temen lo: /api/auth/get-role
-        // Pastikan portnya 8080 (Port BE Temen)
         const response = await axios.get('http://localhost:8080/api/auth/get-role', {
           headers: { Authorization: `Bearer ${this.token}` }
         });
