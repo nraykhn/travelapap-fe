@@ -4,6 +4,8 @@ import PackagesView from '@/views/packages/PackagesView.vue'
 import LoyaltyCustomerView from '@/views/loyalty/LoyaltyCustomerView.vue'
 import LoyaltyAdminCreateView from '@/views/loyalty/LoyaltyAdminCreateView.vue'
 import LoyaltyAdminEditView from '@/views/loyalty/LoyaltyAdminEditView.vue'
+import { toast } from 'vue-sonner'
+import { useAuthStore } from '@/stores/auth.store'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -39,5 +41,40 @@ const router = createRouter({
     },
   ],
 })
+
+router.beforeEach((to, from, next) => {
+  const authStore = useAuthStore();
+
+  // --- 1. TANGKAP TOKEN DARI REDIRECT LOGIN ---
+  const tokenFromUrl = to.query.token as string | undefined;
+  if (tokenFromUrl) {
+    // Simpan ke Pinia (sekaligus localStorage)
+    authStore.setToken(tokenFromUrl);
+
+    // Hapus token dari URL agar bersih
+    const query = { ...to.query };
+    delete query.token;
+
+    return next({ path: to.path, query: query, replace: true });
+  }
+
+  // --- 2. PROTEKSI HALAMAN (RBAC) ---
+  const publicPaths = ['/']; // Home public
+  
+  // Jika halaman butuh login & user belum login
+  if (!publicPaths.includes(to.path) && !authStore.isLoggedIn) {
+    // URL Login Teman (Port 5173 sesuai info)
+    const AUTH_FE_URL = 'http://localhost:5175'; 
+    
+    // Kirim URL saat ini agar bisa balik lagi nanti
+    const currentUrl = window.location.href; 
+    
+    // Redirect ke Login Teman
+    window.location.href = `${AUTH_FE_URL}/login?next=${currentUrl}`;
+    return;
+  }
+
+  next();
+});
 
 export default router
