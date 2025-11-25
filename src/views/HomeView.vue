@@ -2,6 +2,10 @@
 import { onMounted } from 'vue'
 import { useHomeStore } from '@/stores/home/home.store'
 import VHomeCard from '@/components/home/VHomeCard.vue'
+import VButton from '@/components/common/VButton.vue'
+import { addUserToUrl } from '@/lib/auth'
+import VLogoutButton from '@/components/auth/VLogoutButton.vue'
+import { isAuthenticated } from '@/lib/rbac'
 
 const homeStore = useHomeStore()
 
@@ -34,6 +38,17 @@ const getDescription = (menu: string): string =>
         :description="getDescription(menu)"
         :link="`/${menu.toLowerCase()}`"
       />
+      <VLogoutButton v-if="isAuthenticated()"></VLogoutButton>
+      <a v-else href="http://localhost:5173/login?next=http://localhost:5176">
+        <VButton>
+          Login
+        </VButton>
+      </a>
+      <a :href="addUserToUrl('http://localhost:5173')">
+        <VButton>
+          Vehicle Rental
+        </VButton>
+      </a>
     </div>
   </main>
 </template>

@@ -30,6 +30,7 @@ export default defineConfig({
         // /api-wilayah/api/provinces.json -> /api/provinces.json
         rewrite: (path) => path.replace(/^\/api-wilayah/, '')
       }
-    }
+    },
+    port: 5176
   }
 })
