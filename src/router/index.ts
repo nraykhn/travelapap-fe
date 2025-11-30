@@ -6,6 +6,7 @@ import LoyaltyAdminCreateView from '@/views/loyalty/LoyaltyAdminCreateView.vue'
 import LoyaltyAdminEditView from '@/views/loyalty/LoyaltyAdminEditView.vue'
 import { toast } from 'vue-sonner'
 import { useAuthStore } from '@/stores/auth.store'
+import { isAdmin, isAuthenticated, isRole, UserRole } from '@/lib/rbac'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -43,38 +44,58 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
-  const authStore = useAuthStore();
+  const authStore = useAuthStore(); // Gunakan store di sini
 
   // --- 1. TANGKAP TOKEN DARI REDIRECT LOGIN ---
-  const tokenFromUrl = to.query.token as string | undefined;
-  if (tokenFromUrl) {
-    // Simpan ke Pinia (sekaligus localStorage)
-    authStore.setToken(tokenFromUrl);
+  const token = to.query.token as string | undefined;
+  const userStr = to.query.user as string | undefined;
 
-    // Hapus token dari URL agar bersih
-    const query = { ...to.query };
-    delete query.token;
+  if (token) {
+    let userObj = null;
+    if (userStr) {
+      try {
+         userObj = JSON.parse(decodeURIComponent(userStr));
+      } catch (e) {
+         console.error("Error parsing user data", e);
+      }
+    }
 
-    return next({ path: to.path, query: query, replace: true });
+    // 🔥 PENTING: Update state Pinia agar Navbar berubah tanpa refresh
+    authStore.setAuth(token, userObj);
+
+    // Bersihkan URL
+    const { token: _, user: __, ...queryWithoutTokenAndUser } = to.query;
+    return next({ path: to.path, query: queryWithoutTokenAndUser, replace: true });
   }
 
-  // --- 2. PROTEKSI HALAMAN (RBAC) ---
-  const publicPaths = ['/']; // Home public
+  // --- 2. LOGIKA PROTEKSI ---
+  const publicPaths = new Set(['/']);
+  const protectedPaths = ['/package', '/plan', '/statistics','/activities','/loyalty'];
   
-  // Jika halaman butuh login & user belum login
-  if (!publicPaths.includes(to.path) && !authStore.isLoggedIn) {
-    // URL Login Teman (Port 5173 sesuai info)
-    const AUTH_FE_URL = 'http://localhost:5175'; 
-    
-    // Kirim URL saat ini agar bisa balik lagi nanti
-    const currentUrl = window.location.href; 
-    
-    // Redirect ke Login Teman
-    window.location.href = `${AUTH_FE_URL}/login?next=${currentUrl}`;
-    return;
+  // Gunakan getter dari store, bukan function manual
+  const auth = authStore.isAuthenticated; 
+
+  if (!auth && protectedPaths.some(p => to.path.startsWith(p)) && !publicPaths.has(to.path)) {
+    toast.error('You are not authorized to see this page.');
+    const fullNextUrl = `${window.location.origin}${to.fullPath}`; 
+    return next(`/login?next=${encodeURIComponent(fullNextUrl)}`);
+  }
+
+  if (publicPaths.has(to.path)) return next();
+
+  // 👮 RBAC rules tetap sama, gunakan logic Anda
+  if (to.name === 'LoyaltyCreate' && !isAdmin()) {
+    toast.error('Access Forbidden: Admin Only');
+    return next('/loyalty'); 
+  }
+  if (to.name === 'LoyaltyEdit' && !isAdmin()) {
+    toast.error('Access Forbidden: Admin Only');
+    return next('/loyalty');
   }
 
   next();
 });
+
+
 
 export default router

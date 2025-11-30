@@ -1,5 +1,6 @@
 export interface Activity {
   id: string;
+  userId: string;
   activityName: string;
   activityItem: string;
   capacity: number;

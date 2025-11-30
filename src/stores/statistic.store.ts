@@ -3,6 +3,7 @@ import axios, { AxiosError } from 'axios'
 import { toast } from 'vue-sonner'
 import type { StatisticsResponseDTO } from '@/interfaces/statistics.interface' 
 import type { CommonResponseInterface } from '@/interfaces/common.response.interface'
+import { getAuthToken } from '@/lib/auth'
 
 const baseUrl = `${import.meta.env.VITE_API_URL}/statistics`
 
@@ -44,7 +45,18 @@ export const useStatisticsStore = defineStore('statistics', {
       //   }
       // } catch (error: any) {
       try {
-        let url = `${baseUrl}/revenue`; // Default /api/statistics
+        const token = getAuthToken(); // Ambil token
+        if (!token) {
+             throw new Error("No authentication token found");
+        }
+
+        // Konfigurasi Header
+        const headers = {
+            Authorization: `Bearer ${token}`
+        };
+
+        let url = `${baseUrl}/revenue`; // Default URL
+        let queryParams = {};
 
         // LOGIKA PEMILIHAN ENDPOINT
         if (params?.year && params?.month) {
@@ -54,6 +66,8 @@ export const useStatisticsStore = defineStore('statistics', {
         else if (params?.year && !params?.month) {
             // Case: Only Year -> Panggil endpoint Yearly Trend
             url = `${baseUrl}/revenue/yearly/${params.year}`;
+        } else{
+          queryParams = params || {};
         }
         // Case: No Params -> Panggil default (All time breakdown)
         
@@ -61,8 +75,13 @@ export const useStatisticsStore = defineStore('statistics', {
         // Tapi untuk default (all time), kita pakai query param atau endpoint default.
         
         // Panggil Axios
-        const response = await axios.get<CommonResponseInterface<StatisticsResponseDTO[]>>(url);
+        // const response = await axios.get<CommonResponseInterface<StatisticsResponseDTO[]>>(url);
 
+        const response = await axios.get<CommonResponseInterface<StatisticsResponseDTO[]>>(url, {
+            headers: headers,
+            params: queryParams // Masukkan params hanya jika diperlukan
+        });
+        
         if (response.data && response.data.data) {
           this.statisticsData = response.data.data
           if (this.statisticsData.length === 0) {

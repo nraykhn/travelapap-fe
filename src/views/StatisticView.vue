@@ -21,7 +21,7 @@
         <VSelect
           label="Tahun"
           v-model="filter.year"
-          placeholder="Pilih Tahun (Opsional)"
+          placeholder="Pilih Tahun"
           :options="yearOptions"
           class="w-full sm:w-40"
         />
@@ -94,33 +94,6 @@ interface FetchParams {
 }
 
 // --- Computed ---
-
-// Judul Chart Dinamis berdasarkan Filter
-const chartTitle = computed(() => {
-  // Case 1: Monthly Breakdown (Specific Month & Year)
-  if (filter.value.month && filter.value.year) {
-    const monthName = monthOptions.find(m => m.value === filter.value.month)?.text
-    return `Revenue Breakdown - ${monthName} ${filter.value.year}`
-  }
-  // Case 2: Yearly Trend (Year Only)
-  if (filter.value.year && !filter.value.month) {
-     return `Yearly Revenue Trend - Tahun ${filter.value.year}`
-  }
-  // Case 3: All Time
-  return 'Total Revenue by Activity (All Time)'
-})
-
-const yearOptions = computed(() => {
-  const currentYear = new Date().getFullYear()
-  const years = []
-  // Generate 5 tahun terakhir + tahun ini
-  for (let i = 0; i < 5; i++) {
-    const year = currentYear - i
-    years.push({ value: year, text: year.toString() })
-  }
-  return years
-})
-
 const monthOptions = [
   { value: 1, text: 'Januari' },
   { value: 2, text: 'Februari' },
@@ -136,6 +109,34 @@ const monthOptions = [
   { value: 12, text: 'Desember' },
 ]
 
+// Judul Chart Dinamis berdasarkan Filter
+const chartTitle = computed(() => {
+  // Case 1: Monthly Breakdown (Specific Month & Year)
+  if (filter.value.month && filter.value.year) {
+    const selectedMonthVal = Number(filter.value.month);
+    const foundMonth = monthOptions.find(m => m.value === selectedMonthVal);
+    const monthName = foundMonth ? foundMonth.text : 'Unknown Month';
+    return `Revenue Breakdown - ${monthName} ${filter.value.year}`
+  }
+  // Case 2: Yearly Trend (Year Only)
+  if (filter.value.year && !filter.value.month) {
+     return `Yearly Revenue Trend - Tahun ${filter.value.year}`
+  }
+  // Case 3: All Time
+  return 'Total Revenue by Activity (All Time)'
+})
+const currentYear = new Date().getFullYear()
+const yearOptions = computed(() => {
+  const currentYear = new Date().getFullYear()
+  const years = []
+  // Generate 5 tahun terakhir + tahun ini
+  for (let i = 0; i < 5; i++) {
+    const year = currentYear - i
+    years.push({ value: year, text: year.toString() })
+  }
+  return years
+})
+
 // --- Actions ---
 
 const handleFilter = () => {
@@ -145,7 +146,9 @@ const handleFilter = () => {
     return
   }
 
-  const params: FetchParams = {}
+  const params: FetchParams = {
+    year: Number(filter.value.year)
+  }
 
   if (filter.value.year) {
     params.year = Number(filter.value.year)
@@ -159,13 +162,22 @@ const handleFilter = () => {
 }
 
 const resetFilter = () => {
-  filter.value.month = "" 
-  filter.value.year = ""  
-  statsStore.fetchStatistics() // Fetch all time data
+  // 1. Ambil tahun saat ini
+  const currentYear = new Date().getFullYear();
+
+  // 2. Update State Filter (agar dropdown berubah jadi tahun ini)
+  filter.value.month = ""; // Kosongkan bulan
+  filter.value.year = currentYear; // Isi tahun otomatis
+
+  // 3. Panggil API dengan tahun saat ini
+  statsStore.fetchStatistics({ year: currentYear });
 }
 
 // Initial Fetch
 onMounted(() => {
-  resetFilter()
+  const currentYear = new Date().getFullYear();
+  filter.value.year = currentYear;
+  statsStore.fetchStatistics({ year: currentYear });
+  // resetFilter()
 })
 </script>

@@ -1,9 +1,11 @@
 <template>
   <main class="bg-blue-50 min-h-screen pt-28 px-16 pb-16">
     <div v-if="packageStore.loading" class="text-gray-500 text-center mt-10">Loading...</div>
+    
     <div v-else-if="packageStore.error" class="text-red-500 text-center mt-10">
       X {{ packageStore.error }}
     </div>
+
     <div v-else-if="selectedPackage" class="space-y-10">
       <h1 class="text-3xl font-bold text-gray-800">
         {{ selectedPackage.packageName }}
@@ -36,18 +38,30 @@
             </span>
           </p>
         </div>
+
         <div v-if="selectedPackage.status === 'Pending'" class="px-6 pb-6 flex justify-end gap-3">
-          <VButton color="primary" @click="editPackage"> Edit Package</VButton>
-          <VButton color="danger" @click="showDeleteModal">Delete Package</VButton>
+          <VButton 
+            v-if="canEditOrDelete" 
+            color="primary" 
+            @click="editPackage"
+          > 
+            Edit Package
+          </VButton>
+          
+          <VButton 
+            v-if="canEditOrDelete" 
+            color="danger" 
+            @click="showDeleteModal"
+          >
+            Delete Package
+          </VButton>
+
           <VButton
+            v-if="canProcess"
             color="success"
             @click="showProcessModal"
             :class="{ 'opacity-50 cursor-not-allowed': !allPlansFulfilled }"
-            :title="
-              allPlansFulfilled
-                ? 'Process this package'
-                : 'All plans must be in \'Fulfilled\' status to process'
-            "
+            :title="allPlansFulfilled ? 'Process this package' : 'All plans must be in \'Fulfilled\' status to process'"
           >
             Process Package
           </VButton>
@@ -103,8 +117,17 @@
                     {{ plan.status }}
                   </span>
                 </td>
-                <td class="p-3 text-center">
-                  <VButton color="secondary" @click="goToPlanDetail(plan.id)">View</VButton>
+                <td class="p-3 text-center whitespace-nowrap">
+                  <VButton color="secondary" size="sm" @click="goToPlanDetail(plan.id)" class="mr-2">View</VButton>
+                  
+                  <VButton 
+                    v-if="canEditOrDelete" 
+                    color="danger" 
+                    size="sm"
+                    @click="handleDeletePlanFromList(plan.id, plan.name)"
+                  >
+                    Delete
+                  </VButton>
                 </td>
               </tr>
             </tbody>
@@ -120,17 +143,28 @@
     :message="`Apakah Anda yakin ingin menghapus package '${selectedPackage?.packageName}'? Tindakan ini juga akan menghapus semua plan dan ordered activites terkait.`"
     @confirm="handleConfirmDelete"
     @cancel="isDeleteModalVisible = false"
-    confirmText="Delete"
+    confirmText="Delete Package"
+    confirmColor="danger"
   />
 
   <VConfirmationModal
     :visible="isProcessModalVisible"
     title="Process Package"
-    message="Apakah Anda yakin ingin memproses package ini? Status akan diubah menjadi 'Processed' dan kapasitas activity akan dipesan. Tindakan ini tidak dapat dibatalkan."
+    message="Apakah Anda yakin ingin memproses package ini? Status akan diubah menjadi 'Waiting for Payment' dan kapasitas activity akan dipesan. Tindakan ini tidak dapat dibatalkan."
     confirmColor="success"
     confirmText="Process"
     @confirm="handleConfirmProcess"
     @cancel="isProcessModalVisible = false"
+  />
+
+  <VConfirmationModal
+    :visible="isDeletePlanModalVisible"
+    title="Hapus Plan"
+    :message="`Apakah Anda yakin ingin menghapus plan '${planToDeleteName}'?`"
+    @confirm="confirmDeletePlan"
+    @cancel="cancelDeletePlan"
+    confirmText="Delete Plan"
+    confirmColor="danger"
   />
 </template>
 
@@ -139,20 +173,60 @@ import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { usePackageStore } from '@/stores/package/package.store'
+import { usePlanStore } from '@/stores/plan/plan.store' // 1. Import Plan Store
+import { useAuthStore } from '@/stores/auth.store'
 import VButton from '@/components/common/VButton.vue'
 import VConfirmationModal from '@/components/common/VConfirmationModal.vue'
 import { toast } from 'vue-sonner'
+
 const route = useRoute()
 const router = useRouter()
 const packageStore = usePackageStore()
+const planStore = usePlanStore() // 2. Init Plan Store
+const authStore = useAuthStore()
 const { selectedPackage } = storeToRefs(packageStore)
 
-const isDeleteModalVisible = ref(false)
-const isProcessModalVisible = ref(false) 
 const packageId = route.params.id as string
+
+// State Modals
+const isDeleteModalVisible = ref(false) // Untuk Package
+const isProcessModalVisible = ref(false) 
+const isDeletePlanModalVisible = ref(false) // Untuk Plan (Baru)
+
+// State Data Plan yang akan dihapus
+const planToDeleteId = ref<string | null>(null)
+const planToDeleteName = ref<string>('')
 
 onMounted(async () => {
   await packageStore.fetchPackageById(packageId)
+})
+
+// --- RBAC & COMPUTED ---
+
+const currentUser = computed(() => authStore.user)
+
+const isOwner = computed(() => {
+  return selectedPackage.value && currentUser.value && selectedPackage.value.userId === currentUser.value.id
+})
+
+const isPending = computed(() => selectedPackage.value?.status === 'Pending')
+
+const isAdminOrVendor = computed(() => {
+  const role = currentUser.value?.roleName
+  return role === 'Superadmin' || role === 'Tour Package Vendor'
+})
+
+// Logic Edit/Delete Package & Plan
+const canEditOrDelete = computed(() => {
+  if (!isPending.value) return false
+  if (isAdminOrVendor.value) return true
+  return isOwner.value 
+})
+
+// Logic Process
+const canProcess = computed(() => {
+  if (!isPending.value) return false
+  return currentUser.value?.roleName === 'Customer' 
 })
 
 const activePlans = computed(() => {
@@ -165,12 +239,11 @@ const activePlans = computed(() => {
 })
 
 const allPlansFulfilled = computed(() => {
-  if (activePlans.value.length === 0) {
-    return false 
-  }
-  
+  if (activePlans.value.length === 0) return false 
   return activePlans.value.every((plan) => plan.status === 'Fulfilled')
 })
+
+// --- FORMATTERS ---
 
 const formatDate = (date: string) =>
   new Date(date).toLocaleDateString('en-GB', {
@@ -190,9 +263,17 @@ const formatDateTime = (date: string) => {
   return `${time}, ${datePart}`
 }
 
+// --- ACTIONS: NAVIGATION ---
+
 const editPackage = () => {
   router.push(`/package/${packageId}/edit`)
 }
+
+const goToPlanDetail = (planId: string) => {
+  router.push(`/plan/${planId}`) 
+}
+
+// --- ACTIONS: PACKAGE DELETE ---
 
 const showDeleteModal = () => {
   isDeleteModalVisible.value = true
@@ -207,6 +288,40 @@ const handleConfirmDelete = async () => {
     console.error('Gagal menghapus package:', error)
   }
 }
+
+// --- ACTIONS: PLAN DELETE (BARU) ---
+
+const handleDeletePlanFromList = (planId: string, planName: string) => {
+  planToDeleteId.value = planId
+  planToDeleteName.value = planName
+  isDeletePlanModalVisible.value = true
+}
+
+const confirmDeletePlan = async () => {
+  if (!planToDeleteId.value) return
+
+  isDeletePlanModalVisible.value = false
+  try {
+    // 1. Panggil API Delete Plan
+    await planStore.deletePlan(planToDeleteId.value)
+    
+    // 2. REFRESH data Package agar plan yang dihapus hilang dari tabel
+    await packageStore.fetchPackageById(packageId)
+    
+    // toast success sudah di handle di store
+  } catch (error) {
+    console.error('Failed to delete plan:', error)
+  } finally {
+    planToDeleteId.value = null
+  }
+}
+
+const cancelDeletePlan = () => {
+  isDeletePlanModalVisible.value = false
+  planToDeleteId.value = null
+}
+
+// --- ACTIONS: PROCESS PACKAGE ---
 
 const showProcessModal = () => {
    if (allPlansFulfilled.value) {
@@ -225,9 +340,5 @@ const handleConfirmProcess = async () => {
   } catch (error) {
     console.error('Gagal memproses package:', error)
   }
-}
-
-const goToPlanDetail = (planId: string) => {
-  router.push(`/plan/${planId}`) 
 }
 </script>

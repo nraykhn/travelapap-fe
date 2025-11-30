@@ -22,54 +22,61 @@
 // });
 
 import { defineStore } from 'pinia';
-import axios from 'axios';
+import { toast } from 'vue-sonner';
+import { getAuthToken, getCurrentUser } from '@/lib/auth';
+import { UserRole } from '@/lib/rbac'; // Pastikan import UserRole
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    token: localStorage.getItem('token') || null,
-    roleName: localStorage.getItem('roleName') || '', // Simpan roleName terpisah
+    user: getCurrentUser(),
+    token: getAuthToken(),
+    loading: false,
+    error: null as string | null,
   }),
 
   getters: {
-    isLoggedIn: (state) => !!state.token,
-    // Helper buat cek role di View kamu nanti
-    user: (state) => ({ roleName: state.roleName }) 
+    // Getter reaktif untuk cek login
+    isAuthenticated: (state) => !!state.token,
+
+    // Getter reaktif untuk cek role khusus Reports
+    isSuperAdminOrTourVendor: (state) => {
+      const role = state.user?.roleName?.toUpperCase();
+      return role === UserRole.SUPERADMIN || role === UserRole.TOUR_PACKAGE_VENDOR;
+    }
   },
 
   actions: {
-    // Panggil ini pas dapet token dari URL (di router)
-    async setToken(token: string) {
+    // Action baru untuk menyimpan data login (dipanggil dari Router)
+    setAuth(token: string, user: any) {
       this.token = token;
-      localStorage.setItem('token', token);
+      this.user = user;
       
-      // LANGSUNG MINTA ROLE KE BE TEMAN
-      await this.fetchRole();
+      // Update localStorage agar persisten saat refresh
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(user));
     },
 
-    async fetchRole() {
-      if (!this.token) return;
-      
+    async logout() {
       try {
-        const response = await axios.get('http://localhost:8080/api/auth/get-role', {
-          headers: { Authorization: `Bearer ${this.token}` }
-        });
+        this.loading = true;
+        // Hapus dari localStorage
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        
+        // Reset state Pinia (ini yang memicu update UI otomatis)
+        this.user = null;
+        this.token = null;
 
-        // Response dia: { "roleName": "Superadmin" }
-        this.roleName = response.data.roleName;
-        localStorage.setItem('roleName', this.roleName); // Simpan biar ga ilang pas refresh
-
-      } catch (e) {
-        console.error("Gagal ambil role", e);
-        this.logout(); // Kalo token ga valid, logout
+        toast.success('Logout successful');
+        
+        // Redirect ke home
+        window.location.href = '/'; 
+      } catch (error) {
+        this.error = error instanceof Error ? error.message : 'Unknown error';
+        toast.error(`Error saat logout: ${this.error}`);
+      } finally {
+        this.loading = false;
       }
     },
-
-    logout() {
-      this.token = null;
-      this.roleName = '';
-      localStorage.removeItem('token');
-      localStorage.removeItem('roleName');
-      window.location.href = '/'; 
-    }
-  }
+  },
 });

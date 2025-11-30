@@ -193,6 +193,7 @@ export const usePackageStore = defineStore('package', {
 
     async fetchPackages() {
       this.loading = true
+      this.error = null
       try {
         // Param ke-2 adalah config (header)
         const response = await axios.get<CommonResponseInterface<Package[]>>(baseUrl, this.getAuthHeader())
@@ -213,6 +214,7 @@ export const usePackageStore = defineStore('package', {
 
     async fetchPackageById(id: string) {
       this.loading = true
+      this.error = null
       try {
         // Param ke-2 adalah config (header)
         const response = await axios.get<CommonResponseInterface<Package>>(`${baseUrl}/${id}`, this.getAuthHeader())

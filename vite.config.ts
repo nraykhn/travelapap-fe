@@ -18,6 +18,7 @@ export default defineConfig({
     },
   },
   server: {
+    port: 5176,
     // Tambahkan konfigurasi proxy ini
     proxy: {
       // Jika ada permintaan ke /api-wilayah
@@ -32,4 +33,5 @@ export default defineConfig({
       }
     }
   }
+
 })

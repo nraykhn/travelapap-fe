@@ -7,7 +7,7 @@
     <div v-else-if="accessError" class="text-center text-red-500 mt-10 max-w-lg mx-auto p-6 bg-white shadow-md rounded-lg">
       <h2 class="text-xl font-bold mb-4">Akses Ditolak</h2>
       <p>{{ accessError }}</p>
-      <VButton color="primary" @click="goBack" class="mt-6">
+      <VButton color="primary" @click="goBackToPackage" class="mt-6">
         Kembali ke Halaman Package
       </VButton>
     </div>
@@ -273,6 +273,10 @@ const formatDateTime = (date: string) => {
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
   const datePart = d.toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
   return `${time}, ${datePart}`
+}
+
+const goBackToPackage = () => {
+  router.push(`/package`)
 }
 </script>
 

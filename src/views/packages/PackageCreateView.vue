@@ -186,6 +186,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import VButton from '@/components/common/VButton.vue'
 import VInput from '@/components/common/VInput.vue'
 import { toast } from 'vue-sonner'
+import { getCurrentUser } from '@/lib/auth'
 
 const router = useRouter()
 const packageStore = usePackageStore()
@@ -199,30 +200,17 @@ const form = reactive({
   endDate: ''
 })
 
-// Helper untuk ambil role dengan aman (Cek state langsung atau via user object)
-const currentRole = computed(() => {
-  // Coba ambil dari state 'roleName' langsung (jika store pakai struktur simple)
-  // Atau ambil dari 'user.roleName' (jika store pakai struktur object user)
-  // @ts-ignore
-  return authStore.roleName || authStore.user?.roleName || '';
-})
 
-// Computed property untuk cek role
-const isAdminOrVendor = computed(() => {
-  const role = currentRole.value;
-  console.log("Current Role detect:", role); // Cek Console Browser (F12)
-  return role === 'Superadmin' || role === 'Tour Package Vendor';
-})
 
 onMounted(async () => {
   // Paksa fetch role jika belum ada (Penting saat refresh page!)
-  if (!currentRole.value) {
-      // Pastikan function ini ada di auth.store.ts kamu (fetchRole atau initialize)
-      if (typeof authStore.fetchRole === 'function') {
-          await authStore.fetchRole(); 
-      }
-  }
+  const user = getCurrentUser();
 })
+
+const isAdminOrVendor = computed(() => {
+  const user = getCurrentUser();
+  return user && (user.roleName === 'Superadmin' || user.roleName === 'Tour Package Vendor');
+});
 
 const handleSubmit = async () => {
   if (packageStore.loading) return
