@@ -11,7 +11,7 @@ const isLoggedIn = computed(() => authStore.isAuthenticated);
 const canViewReports = computed(() => authStore.isSuperAdminOrTourVendor);
 
 const handleLogin = () => {
-  const AUTH_FE_URL = 'http://localhost:5174';
+  const AUTH_FE_URL = 'http://localhost:5173';
   const currentUrl = window.location.href;
   window.location.href = `${AUTH_FE_URL}/login?next=${currentUrl}`;
 }
