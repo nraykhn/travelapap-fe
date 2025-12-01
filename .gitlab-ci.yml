@@ -42,14 +42,14 @@ deploy:
     - ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
   script:
     - sed "s|REPLACE_ME_TAG|$IMAGE_TAG|g" k8s/deployment.yaml > deployment.yaml
-    - ssh $EC2_USER@$EC2_HOST "mkdir -p ~/app/k8s/flight-fe"
-    - scp deployment.yaml $EC2_USER@$EC2_HOST:~/app/k8s/flight-fe/deployment.yaml
-    - scp k8s/service.yaml $EC2_USER@$EC2_HOST:~/app/k8s/flight-fe/service.yaml
-    - scp k8s/ingress.yaml $EC2_USER@$EC2_HOST:~/app/k8s/flight-fe/ingress.yaml
+    - ssh $EC2_USER@$EC2_HOST "mkdir -p ~/app/k8s/tourpackage-2306275701-fe"
+    - scp deployment.yaml $EC2_USER@$EC2_HOST:~/app/k8s/tourpackage-2306275701-fe/deployment.yaml
+    - scp k8s/service.yaml $EC2_USER@$EC2_HOST:~/app/k8s/tourpackage-2306275701-fe/service.yaml
+    - scp k8s/ingress.yaml $EC2_USER@$EC2_HOST:~/app/k8s/tourpackage-2306275701-fe/ingress.yaml
     - |
       ssh $EC2_USER@$EC2_HOST "
-        sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl apply -f ~/app/k8s/flight-fe/ &&
-        sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl rollout status deployment/flight-fe -n default
+        sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl apply -f ~/app/k8s/tourpackage-2306275701-fe/ &&
+        sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl rollout status deployment/tourpackage-2306275701-fe -n default
       "
   only:
     - deployment
