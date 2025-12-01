@@ -39,7 +39,7 @@
     <!-- AVAILABLE COUPONS LIST -->
     <section class="mb-12">
         <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-            🎟️ Kupon Tersedia
+            Kupon Tersedia
         </h2>
         
         <div v-if="store.loading && store.coupons.length === 0" class="text-center py-10 text-gray-500 animate-pulse">Loading data...</div>
@@ -85,7 +85,7 @@
     <!-- MY COUPONS (Customer Only) -->
     <section v-if="isCustomer">
         <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-            🎒 Kupon Saya
+             Kupon Saya
         </h2>
         <div v-if="store.myCoupons.length === 0" class="text-gray-500 bg-white p-8 rounded-xl shadow-sm text-center border-2 border-dashed border-gray-200">
             <p>Anda belum menukarkan poin dengan kupon.</p>
@@ -134,7 +134,6 @@ const isCustomer = computed(() => isRole(UserRole.CUSTOMER))
 
 onMounted(() => {
     store.fetchCoupons()
-    // Fetch data pribadi hanya jika user adalah Customer
     if (isCustomer.value) {
         store.fetchMyData()
     }

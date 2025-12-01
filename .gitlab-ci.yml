@@ -20,16 +20,16 @@ build:
 
 docker-push:
   stage: docker-push
-  image: docker:latest
+  image: docker:24
   services:
-    - docker:dind
+    - name: docker:24-dind
   before_script:
     - echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
   script:
-    - docker build --build-arg VITE_API_URL=$VITE_API_URL -t $DOCKER_IMAGE_NAME:$IMAGE_TAG .
+    - docker build --build-arg VITE_API_URL=$VITE_API_URL --build-arg VITE_BE2_API_URL=$VITE_BE2_API_URL -t $DOCKER_IMAGE_NAME:$IMAGE_TAG .
     - docker push $DOCKER_IMAGE_NAME:$IMAGE_TAG
   only:
-    - feat/praktikum-9
+    - deployment
 
 deploy:
   stage: deploy
@@ -42,15 +42,14 @@ deploy:
     - ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
   script:
     - sed "s|REPLACE_ME_TAG|$IMAGE_TAG|g" k8s/deployment.yaml > deployment.yaml
-
-    - ssh $EC2_USER@$EC2_HOST "mkdir -p ~/app/k8s"
-    - scp deployment.yaml $EC2_USER@$EC2_HOST:~/app/k8s/deployment.yaml
-    - scp k8s/service.yaml $EC2_USER@$EC2_HOST:~/app/k8s/service.yaml
-    - scp k8s/ingress.yaml $EC2_USER@$EC2_HOST:~/app/k8s/ingress.yaml
-
-    - ssh $EC2_USER@$EC2_HOST "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl apply -f ~/app/k8s/deployment.yaml"
-    - ssh $EC2_USER@$EC2_HOST "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl apply -f ~/app/k8s/service.yaml"
-    - ssh $EC2_USER@$EC2_HOST "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl apply -f ~/app/k8s/ingress.yaml"
+    - ssh $EC2_USER@$EC2_HOST "mkdir -p ~/app/k8s/flight-fe"
+    - scp deployment.yaml $EC2_USER@$EC2_HOST:~/app/k8s/flight-fe/deployment.yaml
+    - scp k8s/service.yaml $EC2_USER@$EC2_HOST:~/app/k8s/flight-fe/service.yaml
+    - scp k8s/ingress.yaml $EC2_USER@$EC2_HOST:~/app/k8s/flight-fe/ingress.yaml
+    - |
+      ssh $EC2_USER@$EC2_HOST "
+        sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl apply -f ~/app/k8s/flight-fe/ &&
+        sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl rollout status deployment/flight-fe -n default
+      "
   only:
-    - feat/praktikum-9
-    
+    - deployment

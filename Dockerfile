@@ -69,7 +69,7 @@ WORKDIR /app
 
 # Copy package.json & install dependencies
 COPY package*.json ./
-RUN npm ci
+
 
 # Terima Argument dari Docker Compose
 ARG VITE_API_URL
@@ -79,9 +79,13 @@ ARG VITE_BE2_API_URL
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_BE2_API_URL=$VITE_BE2_API_URL
 
+RUN npm ci
+
 # Copy sisa source code
 COPY . .
 
+RUN echo "VITE_API_URL=$VITE_API_URL" > .env.production \
+    && echo "VITE_BE2_API_URL=$VITE_BE2_API_URL" >> .env.production
 # Build aplikasi Vue (akan menghasilkan folder /dist)
 RUN npm run build
 

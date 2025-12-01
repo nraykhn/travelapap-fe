@@ -77,7 +77,8 @@ export const useLoyaltyStore = defineStore('loyalty', {
         });
         // // Handle response object dari backend
         // this.myPoints = ptsRes.data.points || 0; 
-        this.myPoints = ptsRes.data.data.points || 0;
+        // this.myPoints = ptsRes.data.data.points || 0;
+        this.myPoints = ptsRes.data.data ? ptsRes.data.data.points : 0;
 
         // 2. Ambil Kupon Saya
         const cpnRes = await axios.get(`${baseUrl}/my-coupons`, {

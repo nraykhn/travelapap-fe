@@ -291,6 +291,7 @@ export const usePackageStore = defineStore('package', {
     },
 
     async processPackage(id: string) {
+      if (this.loading) return;
       this.loading = true
       this.error = null
       try {

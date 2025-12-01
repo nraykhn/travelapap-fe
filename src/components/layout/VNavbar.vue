@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { computed } from 'vue'; // ref/onMounted manual dihapus
 import { RouterLink } from 'vue-router';
 import VButton from '@/components/common/VButton.vue'
+import { addUserToUrl } from '@/lib/auth'
 
 const authStore = useAuthStore();
 
@@ -15,6 +16,13 @@ const handleLogin = () => {
   const currentUrl = window.location.href;
   window.location.href = `${AUTH_FE_URL}/login?next=${currentUrl}`;
 }
+
+const goToSupport = () => {
+  const accommodationAppUrl = import.meta.env.VITE_ACCOMMODATION_APP_URL || 'http://localhost:5176'
+  const supportUrl = addUserToUrl(`${accommodationAppUrl}/tickets`)
+  window.location.href = supportUrl
+}
+
 </script>
 
 <template>
@@ -48,6 +56,14 @@ const handleLogin = () => {
         </RouterLink>
         
         <VButton @click="authStore.logout()">Logout</VButton>
+        <button 
+          v-if="isLoggedIn" 
+          @click="goToSupport" 
+          :class="'text-slate-600 hover:text-[#11ab4b] font-semibold cursor-pointer'"
+        >
+          Support
+        </button>
+
       </template>
 
       <VButton v-else @click="handleLogin" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
